@@ -1,0 +1,11 @@
+$ $env:LOG_FORMAT="texto"; npm start
+
+2026-11-30T18:50:47.892Z INFO  API escuchando en http://localhost:3991/api (frontend en http://localhost:3991)
+2026-11-30T18:50:47.960Z INFO  Base de datos lista (esquema suelos, migraciones al día)
+2026-11-30T18:50:49.705Z INFO  [c4937858] GET /api/health 200 16.1 ms
+2026-11-30T18:50:49.725Z INFO  [879f003a] GET /api/productores 200 7.8 ms
+2026-11-30T18:50:49.774Z WARN  [018188bb] POST /api/productores 400 40.1 ms {"error":"Datos inválidos"}
+2026-11-30T18:50:49.792Z WARN  [ee748c56] GET /api/analisis/99999 404 16.0 ms {"error":"Análisis no encontrado"}
+2026-11-30T18:50:49.834Z WARN  [soporte-] POST /api/parcelas/1/analisis 400 40.3 ms {"error":"La fecha de muestreo (2099-01-01) no puede ser futura."}
+
+[código de salida: 0]

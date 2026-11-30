@@ -1,0 +1,52 @@
+$ npm run test:cobertura
+
+ℹ tests 62
+ℹ suites 8
+ℹ pass 62
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 10159.647
+ℹ start of coverage report
+ℹ ---------------------------------------------------------------------------------------------------------
+ℹ file                            | line % | branch % | funcs % | uncovered lines
+ℹ ---------------------------------------------------------------------------------------------------------
+ℹ src                             |        |          |         | 
+ℹ  app.js                         |  97.22 |    50.00 |    0.00 | 24
+ℹ  controllers                    |        |          |         | 
+ℹ   analisis.controller.js        |  97.62 |    85.09 |   90.91 | 114-116 307-308 323-324 355-356
+ℹ   cultivos.controller.js        |  88.71 |    59.26 |   91.67 | 99-112
+ℹ   nutrientes.controller.js      |  92.39 |    49.12 |   94.44 | 84-85 98-102 145-147 149 172-173 181 183
+ℹ   parcelas.controller.js        |  90.13 |    70.59 |   92.31 | 88-94 143-150
+ℹ   productores.controller.js     | 100.00 |    85.00 |  100.00 | 
+ℹ   recomendaciones.controller.js | 100.00 |    82.35 |  100.00 | 
+ℹ  db                             |        |          |         | 
+ℹ   pool.js                       | 100.00 |    53.33 |   80.00 | 
+ℹ   referencias.js                | 100.00 |    77.78 |  100.00 | 
+ℹ   sql.js                        | 100.00 |   100.00 |  100.00 | 
+ℹ   verificacion.js               | 100.00 |    62.50 |  100.00 | 
+ℹ  docs.js                        | 100.00 |   100.00 |    0.00 | 
+ℹ  middlewares                    |        |          |         | 
+ℹ   errores.js                    |  96.91 |    80.00 |   55.56 | 42 89-90
+ℹ   registro.js                   | 100.00 |    62.50 |  100.00 | 
+ℹ  routes                         |        |          |         | 
+ℹ   analisis.routes.js            | 100.00 |   100.00 |  100.00 | 
+ℹ   catalogos.routes.js           | 100.00 |   100.00 |  100.00 | 
+ℹ   index.js                      | 100.00 |    40.00 |  100.00 | 
+ℹ   parcelas.routes.js            | 100.00 |   100.00 |  100.00 | 
+ℹ   productores.routes.js         | 100.00 |   100.00 |  100.00 | 
+ℹ   recomendaciones.routes.js     | 100.00 |   100.00 |  100.00 | 
+ℹ  services                       |        |          |         | 
+ℹ   recomendaciones.service.js    | 100.00 |   100.00 |  100.00 | 
+ℹ  utils                          |        |          |         | 
+ℹ   conversiones.js               | 100.00 |    97.44 |  100.00 | 
+ℹ   httpError.js                  | 100.00 |   100.00 |  100.00 | 
+ℹ   logger.js                     |  87.80 |    35.71 |   66.67 | 20 24-27
+ℹ   validar.js                    |  98.35 |    81.43 |   92.86 | 19-20
+ℹ ---------------------------------------------------------------------------------------------------------
+ℹ all files                       |  96.68 |    76.56 |   90.70 | 
+ℹ ---------------------------------------------------------------------------------------------------------
+ℹ end of coverage report
+
+[código de salida: 0]

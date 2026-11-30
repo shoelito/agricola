@@ -1,0 +1,20 @@
+$ npx playwright test --reporter=list
+
+
+Running 8 tests using 1 worker
+
+(node:34084) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok 1 [chromium] › e2e\flujo-principal.spec.js:15:3 › Flujo principal › CP-45 la página de inicio confirma la conexión y muestra los totales (692ms)
+  ok 2 [chromium] › e2e\flujo-principal.spec.js:22:3 › Flujo principal › CP-46 registra un productor desde el formulario (958ms)
+[WebServer] 2026-11-30T18:43:45.564Z WARN  [b97c5b71] POST /api/productores 400 2.8 ms {"error":"Datos inválidos"}
+  ok 3 [chromium] › e2e\flujo-principal.spec.js:36:3 › Flujo principal › CP-47 muestra los errores de validación de la API en pantalla (674ms)
+  ok 4 [chromium] › e2e\flujo-principal.spec.js:46:3 › Flujo principal › CP-48 crea una parcela con área y coordenadas para el productor (725ms)
+  ok 5 [chromium] › e2e\flujo-principal.spec.js:59:3 › Flujo principal › CP-49 registra dos análisis y el historial muestra tabla y gráficos de evolución (1.5s)
+  ok 6 [chromium] › e2e\flujo-principal.spec.js:86:3 › Flujo principal › CP-50 genera una recomendación con vista previa del cálculo (881ms)
+  ok 7 [chromium] › e2e\flujo-principal.spec.js:103:3 › Flujo principal › CP-51 registra un nutriente eligiendo la unidad del catálogo (589ms)
+  ok 8 [chromium] › e2e\flujo-principal.spec.js:113:3 › Flujo principal › CP-52 la documentación interactiva de la API (Swagger) está disponible (1.2s)
+
+  8 passed (11.0s)
+
+[código de salida: 0]

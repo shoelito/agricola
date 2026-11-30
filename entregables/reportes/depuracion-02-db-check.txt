@@ -1,0 +1,11 @@
+$ npm run db:check
+
+
+> agricola-backend@1.0.0 db:check
+> node scripts/db.js check
+
+Conectando a admin@localhost:5433/analisis_suelos...
+Esquema "suelos": encontrado.
+Migraciones: todas aplicadas. La base está lista.
+
+[código de salida: 0]

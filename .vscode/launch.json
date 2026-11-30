@@ -1,0 +1,38 @@
+{
+  // Configuraciones de depuración de VS Code (Ejecutar y depurar, F5)
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Depurar API (base del .env)",
+      "type": "node",
+      "request": "launch",
+      "program": "${workspaceFolder}/src/server.js",
+      "env": { "LOG_LEVEL": "debug" },
+      "skipFiles": ["<node_internals>/**"]
+    },
+    {
+      "name": "Depurar API contra la base de pruebas",
+      "type": "node",
+      "request": "launch",
+      "program": "${workspaceFolder}/src/server.js",
+      "env": {
+        "DB_PORT": "55433", "DB_USER": "admin", "DB_PASSWORD": "pruebas", "DB_NAME": "analisis_suelos_pruebas",
+        "LOG_LEVEL": "debug", "PORT": "3001"
+      },
+      "skipFiles": ["<node_internals>/**"]
+    },
+    {
+      "name": "Depurar pruebas de integración",
+      "type": "node",
+      "request": "launch",
+      "runtimeArgs": ["--test", "--test-concurrency=1", "test/integracion/"],
+      "skipFiles": ["<node_internals>/**"]
+    },
+    {
+      "name": "Conectarse a una API en ejecución (npm run debug)",
+      "type": "node",
+      "request": "attach",
+      "port": 9229
+    }
+  ]
+}

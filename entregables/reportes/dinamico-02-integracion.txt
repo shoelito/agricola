@@ -1,0 +1,76 @@
+$ npm run test:integracion
+
+
+> agricola-backend@1.0.0 test:integracion
+> node --test --test-concurrency=1 "test/integracion/**/*.test.js"
+
+▶ RF-03 Registro de análisis de suelos
+  ✔ CP-16 registra un análisis con datos físicos, químicos y nutrientes (93.1678ms)
+  ✔ CP-17 crea la muestra de suelo con un código único por parcela y fecha (61.8241ms)
+  ✔ CP-18 rechaza pH fuera de 0-14 y valores no numéricos (400) (48.8388ms)
+  ✔ CP-19 rechaza fechas futuras y análisis anteriores al muestreo (400, reglas de la BD) (52.208ms)
+  ✔ CP-20 rechaza nutrientes repetidos o inexistentes (400) sin dejar datos a medias (43.9184ms)
+  ✔ CP-21 corrige valores y agrega nutrientes con PUT (37.5293ms)
+  ✔ CP-22 no permite quitar resultados ya registrados (409) (31.9104ms)
+  ✔ CP-23 un análisis validado ya no se puede modificar (409, trigger de la BD) (70.3731ms)
+  ✔ CP-24 anular un análisis lo saca del historial pero lo conserva (69.4142ms)
+✔ RF-03 Registro de análisis de suelos (2743.7138ms)
+▶ RF-06 Consulta de historial de análisis por parcela
+  ✔ CP-25 devuelve el historial ordenado del más reciente al más antiguo (14.3585ms)
+  ✔ CP-26 muestra los parámetros base como campos y el resto como detalles con su unidad (16.0723ms)
+  ✔ CP-27 responde 404 para el historial de una parcela inexistente (7.0237ms)
+✔ RF-06 Consulta de historial de análisis por parcela (38.1981ms)
+▶ RF-01 Registro de productores
+  ✔ CP-01 registra un productor con datos válidos (201) (215.3256ms)
+  ✔ CP-02 rechaza campos obligatorios vacíos (400 con detalle por campo) (17.3327ms)
+  ✔ CP-03 rechaza identificación de menos de 5 caracteres y correo inválido (400) (8.615ms)
+  ✔ CP-04 no permite repetir la identificación, sin importar mayúsculas (409) (18.9424ms)
+  ✔ CP-05 actualiza solo los campos enviados (PUT parcial) (21.6791ms)
+  ✔ CP-06 responde 404 para un productor inexistente y 400 para un id inválido (15.7568ms)
+  ✔ CP-07 la baja es lógica: queda inactivo, sus parcelas también y desaparece del listado (67.7406ms)
+  ✔ CP-08 un productor dado de baja se puede reactivar (15.6189ms)
+✔ RF-01 Registro de productores (2111.4621ms)
+▶ RF-02 Gestión de parcelas y ubicación geográfica
+  ✔ CP-09 crea una parcela con área en m² y coordenadas GPS en texto (20.3413ms)
+  ✔ CP-10 convierte a m² el área de parcelas registradas en hectáreas (9.5509ms)
+  ✔ CP-11 rechaza coordenadas con formato o rango inválido (400) (35.3853ms)
+  ✔ CP-12 rechaza área cero o negativa (400) (3.4161ms)
+  ✔ CP-13 no permite dos parcelas con el mismo nombre para un productor (409) (11.2174ms)
+  ✔ CP-14 no permite crear parcelas para un productor inexistente (400) (9.2185ms)
+  ✔ CP-15 filtra las parcelas por productor (6.5458ms)
+✔ RF-02 Gestión de parcelas y ubicación geográfica (96.8711ms)
+▶ RF-05 Recomendaciones de fertilización
+  ✔ CP-28 calcula la cantidad según el área: 500 m² a 50 g cada 10 m² = 2500 g (33.1611ms)
+  ✔ CP-29 usa la dosis configurada en el cultivo cuando no se envía una (40.1114ms)
+  ✔ CP-30 calcula sobre el área en m² aunque la parcela esté registrada en hectáreas (21.8727ms)
+  ✔ CP-31 sin dosis disponible responde 400; con cultivo inexistente 404; tipo inválido 400 (27.0015ms)
+  ✔ CP-32 anular una recomendación la saca del listado (27.0647ms)
+  ✔ CP-33 un análisis anulado no recibe recomendaciones (409) (48.4564ms)
+  ✔ CP-34 dar de baja el cultivo conserva el nombre en sus recomendaciones (21.0859ms)
+✔ RF-05 Recomendaciones de fertilización (1578.9065ms)
+▶ Catálogos de cultivos y nutrientes
+  ✔ CP-35 la dosis del cultivo debe indicarse completa (gramos y m² juntos) (4.4896ms)
+  ✔ CP-36 el cultivo muestra sus requerimientos de suelo vigentes (9.5028ms)
+  ✔ CP-37 los nutrientes no incluyen los parámetros base (pH, MO, humedad, textura) (5.3929ms)
+  ✔ CP-38 crea un nutriente validando la unidad contra el catálogo (32.7961ms)
+  ✔ CP-39 protege los parámetros base y la unidad de nutrientes con resultados (409) (19.4706ms)
+✔ Catálogos de cultivos y nutrientes (72.4217ms)
+▶ Sistema
+  ✔ CP-40 /health informa la base conectada y sin migraciones pendientes (102.5058ms)
+  ✔ CP-41 cada respuesta trae un identificador de petición (X-Request-Id) (18.2139ms)
+  ✔ CP-42 JSON malformado responde 400 y una ruta inexistente 404 (59.6608ms)
+  ✔ CP-43 los cambios quedan auditados con el usuario de la aplicación y nunca se borra físicamente (22.2402ms)
+✔ Sistema (1408.0488ms)
+▶ Contrato OpenAPI: las respuestas reales coinciden con la documentación
+  ✔ CP-44 productores, parcelas, análisis, recomendaciones y catálogos cumplen su esquema (454.2244ms)
+✔ Contrato OpenAPI: las respuestas reales coinciden con la documentación (454.8747ms)
+ℹ tests 44
+ℹ suites 8
+ℹ pass 44
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 10634.043
+
+[código de salida: 0]

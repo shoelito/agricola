@@ -1,0 +1,8 @@
+$ npm run debug
+
+Debugger listening on ws://127.0.0.1:9230/ec5e4a9b-b668-463a-b29d-ef4d96224e9e
+For help, see: https://nodejs.org/learn/getting-started/debugging
+2026-11-30T18:50:44.825Z INFO  API escuchando en http://localhost:3992/api (frontend en http://localhost:3992)
+2026-11-30T18:50:44.900Z INFO  Base de datos lista (esquema suelos, migraciones al día)
+
+[código de salida: 0]

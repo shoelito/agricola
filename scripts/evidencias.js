@@ -39,6 +39,11 @@ const escaparHtml = (t) => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replac
 
 function colorear(linea) {
   const html = escaparHtml(linea);
+  // Líneas de resumen de node:test (ℹ ...): solo se resalta "fail" mayor que cero
+  if (/^ℹ/.test(linea)) {
+    if (/^ℹ fail [1-9]/.test(linea)) return `<span class="r">${html}</span>`;
+    return /^ℹ pass/.test(linea) ? `<span class="v">${html}</span>` : `<span class="g">${html}</span>`;
+  }
   if (/(✖|not ok|\bfail(ed)?\b|\berror\b|ERROR|FAIL)/i.test(linea) && !/fail 0|0 failed|errors? 0|\b0 (problems|errores)/i.test(linea)) return `<span class="r">${html}</span>`;
   if (/(warning|WARN)/.test(linea)) return `<span class="a">${html}</span>`;
   if (/(✔|\bok\b|pass|passed|found 0|lista|INFO|todas aplicadas)/i.test(linea)) return `<span class="v">${html}</span>`;
@@ -59,7 +64,7 @@ async function guardar(navegador, nombre, titulo, comando, { salida, codigo }) {
     .fin { color: #808080; }
   </style><div class="barra"><b>${escaparHtml(titulo)}</b></div>
   <pre><span class="cmd">PS agricola&gt; ${escaparHtml(comando)}</span>\n\n${lineas}\n\n<span class="fin">[código de salida: ${codigo}]</span></pre>`;
-  const pagina = await navegador.newPage({ viewport: { width: 1100, height: 400 } });
+  const pagina = await navegador.newPage({ viewport: { width: 1100, height: 100 } });
   await pagina.setContent(html);
   await pagina.screenshot({ path: path.join(DIR_CAPTURAS, `${nombre}.png`), fullPage: true });
   await pagina.close();
@@ -146,8 +151,8 @@ const EVIDENCIAS = {
     // Servidor contra la base de pruebas; se le hacen peticiones correctas y con errores
     const formatos = [['texto', 'depuracion-03-logs-texto'], ['json', 'depuracion-04-logs-json']];
     for (const [formato, nombre] of formatos) {
-      const servidor = spawn('node src/server.js', {
-        cwd: RAIZ, shell: true,
+      const servidor = spawn(process.execPath, ['src/server.js'], {
+        cwd: RAIZ,
         env: { ...process.env, ...ENV_PRUEBAS, PORT: '3991', LOG_LEVEL: 'info', LOG_FORMAT: formato, NO_COLOR: '1' },
       });
       let salida = '';
@@ -169,8 +174,8 @@ const EVIDENCIAS = {
   },
 
   async inspector(nav) {
-    const servidor = spawn('node --inspect=9230 src/server.js', {
-      cwd: RAIZ, shell: true, env: { ...process.env, ...ENV_PRUEBAS, PORT: '3992', NO_COLOR: '1' },
+    const servidor = spawn(process.execPath, ['--inspect=9230', 'src/server.js'], {
+      cwd: RAIZ, env: { ...process.env, ...ENV_PRUEBAS, PORT: '3992', NO_COLOR: '1' },
     });
     let salida = '';
     servidor.stdout.on('data', (d) => { salida += d; });

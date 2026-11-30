@@ -4,24 +4,24 @@ $ npm test
 > agricola-backend@1.0.0 test
 > node --test "test/unit/**/*.test.js"
 
-✔ coordenadas: acepta "lat, lon", "lat lon" y "lat;lon" (3.2845ms)
-✔ coordenadas: rechaza formatos y rangos inválidos (2.4223ms)
-✔ coordenadas: se devuelven como texto (0.41ms)
-✔ área: las hectáreas se convierten a m² (0.3743ms)
-✔ ciclo de producción: extrae los días (0.5605ms)
-✔ tipo de recomendación: normaliza tildes y mayúsculas (0.5851ms)
-✔ código de parámetro: generado desde el nombre (0.4476ms)
-✔ números: acepta coma decimal y rechaza texto (0.453ms)
-✔ cada ruta de la API está documentada en openapi.yaml (3.2043ms)
-✔ openapi.yaml no documenta rutas que no existen (0.6508ms)
-✔ calcula los gramos según el área: 500 m² a 50 g cada 10 m² = 2500 g (1.2857ms)
-✔ redondea a 2 decimales (0.4698ms)
-✔ rechaza valores en cero, negativos o no numéricos (0.8669ms)
-✔ convierte la dosis a kg/ha: 1 g/m² = 10 kg/ha (0.2668ms)
-✔ la cantidad guardada en kg/ha da los mismos gramos que el cálculo directo (0.4442ms)
-✔ formatea en kg a partir de 1000 g (0.2269ms)
-✔ la descripción incluye la parcela, la dosis y el cultivo (0.4893ms)
-✔ la justificación explica el cálculo y de dónde sale la dosis (0.3401ms)
+✔ coordenadas: acepta "lat, lon", "lat lon" y "lat;lon" (5.7895ms)
+✔ coordenadas: rechaza formatos y rangos inválidos (3.657ms)
+✔ coordenadas: se devuelven como texto (0.4465ms)
+✔ área: las hectáreas se convierten a m² (0.3656ms)
+✔ ciclo de producción: extrae los días (3.0149ms)
+✔ tipo de recomendación: normaliza tildes y mayúsculas (0.8762ms)
+✔ código de parámetro: generado desde el nombre (0.4517ms)
+✔ números: acepta coma decimal y rechaza texto (0.8508ms)
+✔ cada ruta de la API está documentada en openapi.yaml (4.026ms)
+✔ openapi.yaml no documenta rutas que no existen (0.9429ms)
+✔ calcula los gramos según el área: 500 m² a 50 g cada 10 m² = 2500 g (2.8248ms)
+✔ redondea a 2 decimales (0.5399ms)
+✔ rechaza valores en cero, negativos o no numéricos (1.7538ms)
+✔ convierte la dosis a kg/ha: 1 g/m² = 10 kg/ha (0.5447ms)
+✔ la cantidad guardada en kg/ha da los mismos gramos que el cálculo directo (1.1112ms)
+✔ formatea en kg a partir de 1000 g (0.5867ms)
+✔ la descripción incluye la parcela, la dosis y el cultivo (1.6528ms)
+✔ la justificación explica el cálculo y de dónde sale la dosis (0.6581ms)
 ℹ tests 18
 ℹ suites 0
 ℹ pass 18
@@ -29,6 +29,6 @@ $ npm test
 ℹ cancelled 0
 ℹ skipped 0
 ℹ todo 0
-ℹ duration_ms 874.5124
+ℹ duration_ms 1242.4016
 
 [código de salida: 0]

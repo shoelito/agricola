@@ -1,0 +1,86 @@
+$ npm test
+
+# Defecto inyectado en recomendaciones.service.js:
+#   (area / m2Base) * gramos  ->  (area * m2Base) / gramos
+
+✖ calcula los gramos según el área: 500 m² a 50 g cada 10 m² = 2500 g (3.0998ms)
+✖ redondea a 2 decimales (1.4754ms)
+✔ rechaza valores en cero, negativos o no numéricos (1.2214ms)
+✔ convierte la dosis a kg/ha: 1 g/m² = 10 kg/ha (0.3703ms)
+✖ la cantidad guardada en kg/ha da los mismos gramos que el cálculo directo (0.5857ms)
+✔ formatea en kg a partir de 1000 g (0.3591ms)
+✔ la descripción incluye la parcela, la dosis y el cultivo (0.4357ms)
+✔ la justificación explica el cálculo y de dónde sale la dosis (0.2778ms)
+ℹ tests 18
+ℹ suites 0
+ℹ pass 15
+ℹ fail 3
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 782.2884
+
+✖ failing tests:
+
+test at test\unit\recomendaciones.test.js:7:1
+✖ calcula los gramos según el área: 500 m² a 50 g cada 10 m² = 2500 g (3.0998ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  100 !== 2500
+  
+      at TestContext.<anonymous> (C:\Users\joelq\Documents\proyectos\agricola\test\unit\recomendaciones.test.js:8:10)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.start (node:internal/test_runner/test:1262:17)
+      at startSubtestAfterBootstrap (node:internal/test_runner/harness:387:17) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 100,
+    expected: 2500,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test\unit\recomendaciones.test.js:11:1
+✖ redondea a 2 decimales (1.4754ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  30 !== 333.33
+  
+      at TestContext.<anonymous> (C:\Users\joelq\Documents\proyectos\agricola\test\unit\recomendaciones.test.js:12:10)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 30,
+    expected: 333.33,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test\unit\recomendaciones.test.js:28:1
+✖ la cantidad guardada en kg/ha da los mismos gramos que el cálculo directo (0.5857ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  2500 !== 100
+  
+      at TestContext.<anonymous> (C:\Users\joelq\Documents\proyectos\agricola\test\unit\recomendaciones.test.js:35:12)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 2500,
+    expected: 100,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+[código de salida: 1]

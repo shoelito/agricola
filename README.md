@@ -25,7 +25,34 @@ npm run dev                # inicia en http://localhost:3000 (se reinicia al gua
 | `npm start` | Inicia la API (modo normal) |
 | `npm run db:check` | Verifica la conexión, que exista el esquema `suelos` y que no falten migraciones |
 | `npm run db:migrar` | Aplica las migraciones de `src/db/migraciones/`. Se puede ejecutar varias veces |
-| `npm test` | Pruebas de cálculos y conversiones, y de que todas las rutas estén documentadas en `openapi.yaml` |
+| `npm run debug` | Inicia la API con el depurador de Node.js (conectarse desde VS Code, ver `.vscode/launch.json`) |
+| `npm run lint` | Análisis estático con ESLint (reglas recomendadas, seguridad y SonarJS) |
+| `npm test` | Pruebas unitarias (cálculos, conversiones y que todas las rutas estén en `openapi.yaml`) |
+| `npm run test:integracion` | Pruebas de integración y de contrato contra la base de pruebas |
+| `npm run test:cobertura` | Unitarias + integración con reporte de cobertura |
+| `npm run test:e2e` | Pruebas E2E del frontend con Playwright (guarda capturas en `entregables/capturas`) |
+
+## Verificación y pruebas
+
+Las pruebas de integración y E2E **no usan la base real** (no admite borrados): usan una copia
+en Docker que se recrea desde `test/fixtures/base_suelos.sql` antes de cada archivo de pruebas.
+
+```powershell
+docker compose -f docker-compose.pruebas.yml up -d   # base de pruebas (puerto 55433)
+npx playwright install chromium                      # solo la primera vez
+npm run lint
+npm test
+npm run test:integracion
+npm run test:e2e
+node scripts/evidencias.js                           # regenera capturas y reportes de evidencia
+docker compose -f docker-compose.pruebas.yml down
+```
+
+Registros (depuración en línea): `LOG_LEVEL` = `debug` | `info` | `warn` | `error` y
+`LOG_FORMAT` = `texto` | `json`. Cada respuesta trae la cabecera `X-Request-Id`, que aparece en
+los registros; los errores 500 la devuelven en el cuerpo (`id_peticion`) para poder rastrearlos.
+
+Los entregables del curso (documento, presentación, capturas y reportes) están en `entregables/`.
 
 > La estructura de la base de datos la mantiene quien la diseñó. Este proyecto **no crea ni
 > borra tablas**: solo aplica sus migraciones, que agregan cosas sin tocar los datos.
