@@ -1,12 +1,17 @@
 const { Router } = require('express');
-const { pool } = require('../db/pool');
+const { estadoBaseDeDatos } = require('../db/verificacion');
 
 const router = Router();
 
 /** GET /api/health — verifica que la API y la base de datos respondan. */
 router.get('/health', async (req, res) => {
-  await pool.query('SELECT 1');
-  res.json({ estado: 'ok', baseDeDatos: 'conectada' });
+  const estado = await estadoBaseDeDatos();
+  res.status(estado.listo ? 200 : 503).json({
+    estado: estado.listo ? 'ok' : 'incompleto',
+    baseDeDatos: 'conectada',
+    esquema: estado.esquema ? 'suelos' : 'no encontrado',
+    migracionesPendientes: estado.migracionesPendientes,
+  });
 });
 
 router.use(require('./productores.routes'));

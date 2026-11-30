@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Inicio - Análisis de Suelos</title>
+  <link rel="stylesheet" href="css/estilos.css">
+</head>
+<body data-pagina="inicio">
+  <header>
+    <div class="logo">🌱 Análisis de Suelos</div>
+    <nav>
+      <a href="index.html" data-pagina="inicio">Inicio</a>
+      <a href="productores.html" data-pagina="productores">Productores</a>
+      <a href="parcelas.html" data-pagina="parcelas">Parcelas</a>
+      <a href="catalogos.html" data-pagina="catalogos">Nutrientes y cultivos</a>
+    </nav>
+  </header>
+
+  <main>
+    <div id="mensaje"></div>
+
+    <h1>Bienvenido</h1>
+    <p class="subtitulo">Sistema para registrar análisis de suelo y calcular la fertilización de cada parcela.</p>
+
+    <div class="tarjetas">
+      <div class="tarjeta">
+        <div class="numero" id="totalProductores">-</div>
+        <div class="texto">Productores</div>
+      </div>
+      <div class="tarjeta">
+        <div class="numero" id="totalParcelas">-</div>
+        <div class="texto">Parcelas</div>
+      </div>
+      <div class="tarjeta">
+        <div class="numero" id="totalCultivos">-</div>
+        <div class="texto">Cultivos</div>
+      </div>
+      <div class="tarjeta">
+        <div class="numero" id="totalNutrientes">-</div>
+        <div class="texto">Nutrientes</div>
+      </div>
+    </div>
+
+    <div class="caja">
+      <h2>¿Cómo se usa?</h2>
+      <ol>
+        <li>Registre al <a href="productores.html">productor</a>.</li>
+        <li>Agregue sus <a href="parcelas.html">parcelas</a> con el área en m².</li>
+        <li>En cada parcela, entre a <strong>Análisis</strong> y registre los resultados del laboratorio.</li>
+        <li>Abra el análisis y genere la <strong>recomendación de fertilización</strong>.</li>
+      </ol>
+      <p class="subtitulo">Fórmula: cantidad (g) = (área de la parcela ÷ m² base) × gramos de fertilizante</p>
+    </div>
+
+    <div class="caja">
+      <h2>Estado del sistema</h2>
+      <p id="estado">Revisando conexión...</p>
+    </div>
+  </main>
+
+  <footer>Sistema de gestión de análisis de suelos · Agricultura de precisión</footer>
+  <script src="js/api.js"></script>
+  <script src="js/inicio.js"></script>
+</body>
+</html>

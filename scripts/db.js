@@ -1,62 +1,60 @@
 /**
- * Utilidades de base de datos.
- *   node scripts/db.js init   -> crea la BD si no existe, las tablas y los datos iniciales
- *   node scripts/db.js reset  -> BORRA todas las tablas y las vuelve a crear con los datos iniciales
+ * Utilidades de base de datos. La estructura de la base (esquema `suelos`) la mantiene
+ * quien diseñó la BD; este proyecto solo le aplica sus migraciones.
+ *
+ *   node scripts/db.js check    -> verifica la conexión, el esquema y las migraciones pendientes
+ *   node scripts/db.js migrar   -> aplica las migraciones de src/db/migraciones (idempotentes)
  */
 const fs = require('node:fs');
 const path = require('node:path');
-const { Client } = require('pg');
-const { configuracion } = require('../src/db/pool');
+const { pool, transaccion, configuracion } = require('../src/db/pool');
+const { DIR_MIGRACIONES, migraciones, estadoBaseDeDatos } = require('../src/db/verificacion');
 
-const DIR_SQL = path.join(__dirname, '..', 'src', 'db');
-const leerSql = (archivo) => fs.readFileSync(path.join(DIR_SQL, archivo), 'utf8');
-
-const DROP_SQL = `
-  DROP TABLE IF EXISTS recomendacion, detalle_nutriente, analisis_suelo,
-                       parcela, productor, nutriente, cultivo CASCADE;
-`;
-
-async function crearBaseSiNoExiste() {
-  const { database } = configuracion();
-  const admin = new Client(configuracion('postgres'));
-  await admin.connect();
-  try {
-    const { rowCount } = await admin.query('SELECT 1 FROM pg_database WHERE datname = $1', [database]);
-    if (rowCount === 0) {
-      await admin.query(`CREATE DATABASE ${admin.escapeIdentifier(database)}`);
-      console.log(`Base de datos "${database}" creada.`);
-    }
-  } finally {
-    await admin.end();
+async function check() {
+  const { host, port, database, user } = configuracion();
+  console.log(`Conectando a ${user}@${host}:${port}/${database}...`);
+  const estado = await estadoBaseDeDatos();
+  if (!estado.esquema) {
+    console.error('No se encontró el esquema "suelos" en la base de datos.');
+    return false;
   }
+  console.log('Esquema "suelos": encontrado.');
+  if (estado.migracionesPendientes.length) {
+    console.log(`Migraciones pendientes: ${estado.migracionesPendientes.join(', ')}`);
+    console.log('Ejecute: npm run db:migrar');
+    return false;
+  }
+  console.log('Migraciones: todas aplicadas. La base está lista.');
+  return true;
 }
+
+async function migrar() {
+  const estado = await estadoBaseDeDatos();
+  if (!estado.esquema) throw new Error('No se encontró el esquema "suelos" en la base de datos');
+  for (const archivo of migraciones()) {
+    const sql = fs.readFileSync(path.join(DIR_MIGRACIONES, archivo), 'utf8');
+    await transaccion((client) => client.query(sql));
+    console.log(`Aplicada: ${archivo}`);
+  }
+  return check();
+}
+
+const comandos = { check, migrar };
 
 async function main() {
-  const comando = process.argv[2];
-  if (!['init', 'reset'].includes(comando)) {
-    console.error('Uso: node scripts/db.js <init|reset>');
-    process.exit(1);
+  const comando = comandos[process.argv[2]];
+  if (!comando) {
+    console.error('Uso: node scripts/db.js <check|migrar>');
+    process.exitCode = 1;
+    return;
   }
-
-  await crearBaseSiNoExiste();
-
-  const client = new Client(configuracion());
-  await client.connect();
-  try {
-    if (comando === 'reset') {
-      await client.query(DROP_SQL);
-      console.log('Tablas eliminadas.');
-    }
-    await client.query(leerSql('schema.sql'));
-    console.log('Tablas creadas.');
-    await client.query(leerSql('seed.sql'));
-    console.log('Datos iniciales cargados.');
-  } finally {
-    await client.end();
-  }
+  const ok = await comando();
+  if (!ok) process.exitCode = 1;
 }
 
-main().catch((error) => {
-  console.error('Error:', error.message);
-  process.exit(1);
-});
+main()
+  .catch((error) => {
+    console.error('Error:', error.message);
+    process.exitCode = 1;
+  })
+  .finally(() => pool.end());

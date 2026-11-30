@@ -1,17 +1,29 @@
 openapi: 3.0.3
 info:
   title: API - Sistema de gestión de análisis de suelos
-  version: 1.0.0
+  version: 2.0.0
   description: |
     API REST para gestionar productores, parcelas, análisis de suelos y recomendaciones
-    de fertilización para pequeños productores agrícolas.
+    de fertilización para pequeños productores agrícolas. Trabaja sobre la base de datos
+    PostgreSQL del proyecto (esquema `suelos`).
 
     **Convenciones**
     - Todas las peticiones y respuestas usan JSON.
     - `PUT` es una **actualización parcial**: solo se modifican los campos enviados.
     - Las fechas usan el formato `AAAA-MM-DD`.
-    - El área de las parcelas está en **m²**.
+    - El área de las parcelas se envía y se devuelve en **m²**.
     - Los errores siempre responden `{ "error": "mensaje", "detalles": [...] }`.
+
+    **No se borra nada**
+    La base de datos no permite borrar registros. Los `DELETE` hacen una **baja lógica**:
+    productores `inactivo`, parcelas `inactiva`, cultivos y nutrientes `activo = false`,
+    análisis `anulado` y recomendaciones `anulada`. Los listados no muestran lo dado de baja,
+    salvo que se agregue `?incluir_inactivos=true`. Para reactivar un registro se usa `PUT`
+    con su estado (por ejemplo `{ "estado": "activo" }`).
+
+    **Valores únicos**
+    La identificación y el correo de un productor, y el nombre + variedad de un cultivo,
+    no se pueden repetir **aunque el registro esté dado de baja** (responde 409).
 
     **Flujo típico del frontend**
     1. Registrar un productor → `POST /productores`
@@ -27,11 +39,14 @@ servers:
 tags:
   - name: Sistema
   - name: Productores
-    description: Registro de productores y técnicos agrícolas.
+    description: Registro de productores agrícolas.
   - name: Parcelas
     description: Parcelas de cada productor, con su área y ubicación.
   - name: Análisis
-    description: Análisis de suelo de una parcela y su historial.
+    description: |
+      Análisis de suelo de una parcela y su historial. Al registrar un análisis se crea
+      también su muestra de suelo. Estados: `borrador`, `registrado` (por defecto),
+      `validado` (ya no se puede modificar) y `anulado`.
   - name: Recomendaciones
     description: |
       Cálculo de fertilizante según el área de la parcela:
@@ -39,10 +54,13 @@ tags:
       `cantidad (g) = (área m² / m2_base) × gramos_fertilizante`
 
       Ejemplo: 500 m² con 50 g por cada 10 m² → (500 / 10) × 50 = **2500 g**.
+      La dosis queda guardada en kg/ha (1 g/m² = 10 kg/ha).
   - name: Nutrientes
-    description: Catálogo de nutrientes que se miden en los análisis.
+    description: |
+      Parámetros de suelo que se miden en los análisis (nitrógeno, fósforo, CIC...).
+      pH, materia orgánica, humedad y textura son campos propios del análisis y no aparecen aquí.
   - name: Cultivos
-    description: Catálogo de cultivos y su dosis de fertilizante.
+    description: Catálogo de cultivos, su dosis de fertilizante y sus requerimientos de suelo.
 
 paths:
   # ---------------------------------------------------------------- Sistema
@@ -53,23 +71,49 @@ paths:
       operationId: health
       responses:
         '200':
-          description: La API y la base de datos responden
+          description: La API y la base de datos están listas
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Salud' }
+        '503':
+          description: Falta el esquema `suelos` o hay migraciones pendientes (`npm run db:migrar`), o la base no responde
           content:
             application/json:
               schema:
-                type: object
-                properties:
-                  estado: { type: string, example: ok }
-                  baseDeDatos: { type: string, example: conectada }
-        '503': { $ref: '#/components/responses/SinBaseDeDatos' }
+                oneOf:
+                  - $ref: '#/components/schemas/Salud'
+                  - $ref: '#/components/schemas/Error'
+
+  /unidades:
+    get:
+      tags: [Sistema]
+      summary: Unidades de medida disponibles
+      description: Valores válidos para `unidad_medida` de los nutrientes.
+      operationId: listarUnidades
+      parameters:
+        - name: magnitud
+          in: query
+          required: false
+          description: Filtra por magnitud (concentracion, porcentaje, area...)
+          schema: { type: string, example: concentracion }
+      responses:
+        '200':
+          description: Lista de unidades
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Unidad' }
 
   # ---------------------------------------------------------------- Productores
   /productores:
     get:
       tags: [Productores]
       summary: Listar productores
-      description: Ordenados por apellido y nombre.
+      description: Ordenados por apellido y nombre. Solo activos, salvo `incluir_inactivos=true`.
       operationId: listarProductores
+      parameters:
+        - $ref: '#/components/parameters/IncluirInactivos'
       responses:
         '200':
           description: Lista de productores
@@ -105,7 +149,7 @@ paths:
       operationId: obtenerProductor
       responses:
         '200':
-          description: Productor encontrado
+          description: Productor encontrado (activo o no)
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Productor' }
@@ -113,8 +157,8 @@ paths:
         '404': { $ref: '#/components/responses/NoEncontrado' }
     put:
       tags: [Productores]
-      summary: Actualizar un productor
-      description: Actualización parcial, solo se modifican los campos enviados.
+      summary: Actualizar o reactivar un productor
+      description: 'Actualización parcial. Para reactivar uno dado de baja, enviar `{ "estado": "activo" }`.'
       operationId: actualizarProductor
       requestBody:
         required: true
@@ -133,11 +177,13 @@ paths:
         '409': { $ref: '#/components/responses/Duplicado' }
     delete:
       tags: [Productores]
-      summary: Eliminar un productor
-      description: '**Elimina también** sus parcelas, análisis y recomendaciones.'
+      summary: Dar de baja un productor
+      description: |
+        Baja lógica: el productor queda `inactivo` y **sus parcelas quedan `inactiva`**.
+        Sus análisis y recomendaciones se conservan como historial.
       operationId: eliminarProductor
       responses:
-        '204': { description: Productor eliminado }
+        '204': { description: Productor dado de baja }
         '400': { $ref: '#/components/responses/DatosInvalidos' }
         '404': { $ref: '#/components/responses/NoEncontrado' }
 
@@ -148,6 +194,8 @@ paths:
       tags: [Productores, Parcelas]
       summary: Parcelas de un productor
       operationId: listarParcelasDeProductor
+      parameters:
+        - $ref: '#/components/parameters/IncluirInactivos'
       responses:
         '200':
           description: Lista de parcelas del productor
@@ -171,6 +219,7 @@ paths:
           required: false
           description: Filtra las parcelas de un productor
           schema: { type: integer, minimum: 1 }
+        - $ref: '#/components/parameters/IncluirInactivos'
       responses:
         '200':
           description: Lista de parcelas
@@ -183,6 +232,9 @@ paths:
     post:
       tags: [Parcelas]
       summary: Crear una parcela
+      description: |
+        Las coordenadas se pueden enviar como texto en `coordenadas_gps` ("latitud, longitud")
+        o con los campos `latitud` y `longitud`.
       operationId: crearParcela
       requestBody:
         required: true
@@ -196,10 +248,11 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/Parcela' }
         '400':
-          description: Datos inválidos o el productor no existe
+          description: Datos inválidos, o el productor no existe o está inactivo
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Error' }
+        '409': { $ref: '#/components/responses/Duplicado' }
 
   /parcelas/{id}:
     parameters:
@@ -210,7 +263,7 @@ paths:
       operationId: obtenerParcela
       responses:
         '200':
-          description: Parcela encontrada
+          description: Parcela encontrada (activa o no)
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Parcela' }
@@ -218,8 +271,10 @@ paths:
         '404': { $ref: '#/components/responses/NoEncontrado' }
     put:
       tags: [Parcelas]
-      summary: Actualizar una parcela
-      description: Actualización parcial, solo se modifican los campos enviados.
+      summary: Actualizar o reactivar una parcela
+      description: |
+        Actualización parcial. `coordenadas_gps: null` quita las coordenadas.
+        Para reactivarla, enviar `{ "estado": "activa" }`.
       operationId: actualizarParcela
       requestBody:
         required: true
@@ -235,13 +290,14 @@ paths:
               schema: { $ref: '#/components/schemas/Parcela' }
         '400': { $ref: '#/components/responses/DatosInvalidos' }
         '404': { $ref: '#/components/responses/NoEncontrado' }
+        '409': { $ref: '#/components/responses/Duplicado' }
     delete:
       tags: [Parcelas]
-      summary: Eliminar una parcela
-      description: '**Elimina también** sus análisis y recomendaciones.'
+      summary: Dar de baja una parcela
+      description: Baja lógica (`estado = inactiva`). Sus análisis se conservan como historial.
       operationId: eliminarParcela
       responses:
-        '204': { description: Parcela eliminada }
+        '204': { description: Parcela dada de baja }
         '400': { $ref: '#/components/responses/DatosInvalidos' }
         '404': { $ref: '#/components/responses/NoEncontrado' }
 
@@ -253,9 +309,11 @@ paths:
       tags: [Análisis]
       summary: Historial de análisis de una parcela
       description: |
-        Del más reciente al más antiguo, cada uno con sus nutrientes.
-        Sirve para las tablas y gráficos de evolución (pH, materia orgánica, etc.).
+        Del más reciente al más antiguo, cada uno con sus resultados.
+        No incluye los anulados, salvo `incluir_inactivos=true`.
       operationId: historialParcela
+      parameters:
+        - $ref: '#/components/parameters/IncluirInactivos'
       responses:
         '200':
           description: Historial de la parcela
@@ -270,8 +328,14 @@ paths:
       tags: [Análisis]
       summary: Registrar un análisis de suelo
       description: |
-        Todos los campos son opcionales. Si no se envía `fecha_analisis` se usa la fecha de hoy.
+        Crea la muestra de suelo y el análisis. Todos los campos son opcionales:
+        - `fecha_analisis`: hoy. No puede ser futura.
+        - `fecha_muestreo`: la misma del análisis. No puede ser posterior al análisis.
+        - `codigo_muestra`: se genera como `M-AAAAMMDD-001`.
+        - Profundidad de la muestra: de 0 a 20 cm.
+
         `detalles` es la lista de nutrientes medidos; un nutriente no puede repetirse.
+        Si el nutriente es numérico, `valor` debe ser un número (se acepta coma decimal).
       operationId: crearAnalisis
       requestBody:
         required: true
@@ -285,11 +349,16 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/Analisis' }
         '400':
-          description: Datos inválidos, nutriente repetido o nutriente inexistente
+          description: Datos inválidos, fechas inválidas, nutriente repetido, inexistente o con valor no numérico
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Error' }
         '404': { $ref: '#/components/responses/NoEncontrado' }
+        '409':
+          description: La parcela está inactiva o el código de muestra ya existe
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
 
   /analisis/{id}:
     parameters:
@@ -297,7 +366,7 @@ paths:
     get:
       tags: [Análisis]
       summary: Ver un análisis completo
-      description: Incluye sus nutrientes y las recomendaciones generadas.
+      description: Incluye sus resultados y las recomendaciones no anuladas.
       operationId: obtenerAnalisis
       responses:
         '200':
@@ -311,8 +380,14 @@ paths:
       tags: [Análisis]
       summary: Actualizar un análisis
       description: |
-        Actualización parcial. Si se envía `detalles`, **reemplaza por completo**
-        la lista de nutrientes del análisis (los que no se envíen se eliminan).
+        Actualización parcial. `detalles` agrega nutrientes o corrige sus valores.
+
+        **Los resultados ya registrados no se pueden quitar**: la base no permite borrarlos.
+        Si `detalles` omite un nutriente que ya tenía valor, o se envía `ph: null` cuando
+        ya había pH, responde 409. En ese caso se corrige el valor, o se anula el análisis
+        y se registra uno nuevo.
+
+        Un análisis `validado` o `anulado` no se puede modificar (409).
       operationId: actualizarAnalisis
       requestBody:
         required: true
@@ -328,13 +403,18 @@ paths:
               schema: { $ref: '#/components/schemas/Analisis' }
         '400': { $ref: '#/components/responses/DatosInvalidos' }
         '404': { $ref: '#/components/responses/NoEncontrado' }
+        '409':
+          description: El análisis está validado o anulado, o se intentó quitar un resultado
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
     delete:
       tags: [Análisis]
-      summary: Eliminar un análisis
-      description: '**Elimina también** sus nutrientes y recomendaciones.'
+      summary: Anular un análisis
+      description: El análisis queda `anulado` y ya no se puede modificar. Sus datos se conservan.
       operationId: eliminarAnalisis
       responses:
-        '204': { description: Análisis eliminado }
+        '204': { description: Análisis anulado }
         '400': { $ref: '#/components/responses/DatosInvalidos' }
         '404': { $ref: '#/components/responses/NoEncontrado' }
 
@@ -346,6 +426,8 @@ paths:
       tags: [Recomendaciones]
       summary: Recomendaciones de un análisis
       operationId: listarRecomendaciones
+      parameters:
+        - $ref: '#/components/parameters/IncluirInactivos'
       responses:
         '200':
           description: Lista de recomendaciones, de la más reciente a la más antigua
@@ -360,7 +442,8 @@ paths:
       tags: [Recomendaciones]
       summary: Generar una recomendación de fertilización
       description: |
-        Calcula los gramos de fertilizante para la parcela del análisis y guarda la recomendación.
+        Calcula los gramos de fertilizante para la parcela del análisis y guarda la recomendación
+        como `emitida`, con su justificación.
 
         La dosis se toma de:
         1. `gramos_fertilizante` y `m2_base` enviados en el cuerpo, o
@@ -379,7 +462,7 @@ paths:
                 value: { gramos_fertilizante: 50, m2_base: 10 }
               dosisDelCultivo:
                 summary: Con la dosis del cultivo
-                value: { id_cultivo: 1, descripcion: Aplicar antes de la siembra }
+                value: { id_cultivo: 1, insumo_sugerido: Fórmula 10-30-10, descripcion: Aplicar antes de la siembra }
       responses:
         '201':
           description: Recomendación generada
@@ -387,7 +470,7 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/Recomendacion' }
         '400':
-          description: Datos inválidos o no hay dosis para calcular
+          description: Datos inválidos, cultivo inactivo o no hay dosis para calcular
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Error' }
@@ -395,6 +478,11 @@ paths:
                 error: 'No hay dosis para calcular: envíe gramos_fertilizante y m2_base, o un id_cultivo que tenga la dosis configurada'
         '404':
           description: El análisis o el cultivo no existe
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '409':
+          description: El análisis está anulado
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Error' }
@@ -416,10 +504,11 @@ paths:
         '404': { $ref: '#/components/responses/NoEncontrado' }
     delete:
       tags: [Recomendaciones]
-      summary: Eliminar una recomendación
+      summary: Anular una recomendación
+      description: Queda en estado `anulada`; sus datos se conservan.
       operationId: eliminarRecomendacion
       responses:
-        '204': { description: Recomendación eliminada }
+        '204': { description: Recomendación anulada }
         '400': { $ref: '#/components/responses/DatosInvalidos' }
         '404': { $ref: '#/components/responses/NoEncontrado' }
 
@@ -429,9 +518,11 @@ paths:
       tags: [Nutrientes]
       summary: Listar nutrientes
       operationId: listarNutrientes
+      parameters:
+        - $ref: '#/components/parameters/IncluirInactivos'
       responses:
         '200':
-          description: Lista de nutrientes
+          description: Lista de nutrientes, por categoría y nombre
           content:
             application/json:
               schema:
@@ -440,6 +531,9 @@ paths:
     post:
       tags: [Nutrientes]
       summary: Crear un nutriente
+      description: |
+        `unidad_medida` debe ser un símbolo de `GET /unidades`. Si no se envía `codigo`,
+        se genera a partir del nombre. Sin unidad, el nutriente es de tipo texto.
       operationId: crearNutriente
       requestBody:
         required: true
@@ -473,6 +567,9 @@ paths:
     put:
       tags: [Nutrientes]
       summary: Actualizar un nutriente
+      description: |
+        No se puede cambiar la unidad ni el tipo de un nutriente que ya tiene resultados
+        registrados, ni modificar los parámetros base (pH, MO, humedad, textura) (409).
       operationId: actualizarNutriente
       requestBody:
         required: true
@@ -487,17 +584,17 @@ paths:
               schema: { $ref: '#/components/schemas/Nutriente' }
         '400': { $ref: '#/components/responses/DatosInvalidos' }
         '404': { $ref: '#/components/responses/NoEncontrado' }
-        '409': { $ref: '#/components/responses/Duplicado' }
+        '409': { $ref: '#/components/responses/Conflicto' }
     delete:
       tags: [Nutrientes]
-      summary: Eliminar un nutriente
-      description: No se puede eliminar si ya se usa en algún análisis (responde 409).
+      summary: Dar de baja un nutriente
+      description: Baja lógica (`activo = false`). Los resultados ya registrados se conservan.
       operationId: eliminarNutriente
       responses:
-        '204': { description: Nutriente eliminado }
+        '204': { description: Nutriente dado de baja }
         '400': { $ref: '#/components/responses/DatosInvalidos' }
         '404': { $ref: '#/components/responses/NoEncontrado' }
-        '409': { $ref: '#/components/responses/EnUso' }
+        '409': { $ref: '#/components/responses/Conflicto' }
 
   # ---------------------------------------------------------------- Cultivos
   /cultivos:
@@ -505,6 +602,8 @@ paths:
       tags: [Cultivos]
       summary: Listar cultivos
       operationId: listarCultivos
+      parameters:
+        - $ref: '#/components/parameters/IncluirInactivos'
       responses:
         '200':
           description: Lista de cultivos
@@ -536,26 +635,27 @@ paths:
       - $ref: '#/components/parameters/Id'
     get:
       tags: [Cultivos]
-      summary: Ver un cultivo
+      summary: Ver un cultivo con sus requerimientos de suelo
       operationId: obtenerCultivo
       responses:
         '200':
-          description: Cultivo encontrado
+          description: Cultivo encontrado, con los rangos de suelo vigentes
           content:
             application/json:
-              schema: { $ref: '#/components/schemas/Cultivo' }
+              schema: { $ref: '#/components/schemas/CultivoDetalle' }
         '400': { $ref: '#/components/responses/DatosInvalidos' }
         '404': { $ref: '#/components/responses/NoEncontrado' }
     put:
       tags: [Cultivos]
-      summary: Actualizar un cultivo
+      summary: Actualizar o reactivar un cultivo
+      description: 'Actualización parcial. Para reactivarlo, enviar `{ "activo": true }`.'
       operationId: actualizarCultivo
       requestBody:
         required: true
         content:
           application/json:
             schema: { $ref: '#/components/schemas/CultivoCampos' }
-            example: { gramos_fertilizante: 40 }
+            example: { gramos_fertilizante: 40, m2_base: 1 }
       responses:
         '200':
           description: Cultivo actualizado
@@ -567,11 +667,11 @@ paths:
         '409': { $ref: '#/components/responses/Duplicado' }
     delete:
       tags: [Cultivos]
-      summary: Eliminar un cultivo
-      description: Las recomendaciones que lo usaban se conservan, con `id_cultivo` en `null`.
+      summary: Dar de baja un cultivo
+      description: Baja lógica (`activo = false`). Las recomendaciones que lo usan se conservan.
       operationId: eliminarCultivo
       responses:
-        '204': { description: Cultivo eliminado }
+        '204': { description: Cultivo dado de baja }
         '400': { $ref: '#/components/responses/DatosInvalidos' }
         '404': { $ref: '#/components/responses/NoEncontrado' }
 
@@ -583,6 +683,12 @@ components:
       required: true
       description: Identificador numérico del registro
       schema: { type: integer, minimum: 1, example: 1 }
+    IncluirInactivos:
+      name: incluir_inactivos
+      in: query
+      required: false
+      description: '`true` para incluir también los registros dados de baja, anulados o inactivos'
+      schema: { type: boolean, default: false }
 
   responses:
     DatosInvalidos:
@@ -592,7 +698,7 @@ components:
           schema: { $ref: '#/components/schemas/Error' }
           example:
             error: Datos inválidos
-            detalles: [nombre es obligatorio, area debe ser mayor o igual a 0.01]
+            detalles: [nombre es obligatorio, area debe ser mayor o igual a 0.0001]
     NoEncontrado:
       description: El registro no existe
       content:
@@ -600,24 +706,19 @@ components:
           schema: { $ref: '#/components/schemas/Error' }
           example: { error: Productor no encontrado }
     Duplicado:
-      description: Ya existe un registro con ese valor
+      description: Ya existe un registro con ese valor (también entre los dados de baja)
       content:
         application/json:
           schema: { $ref: '#/components/schemas/Error' }
           example:
-            error: Ya existe un registro con ese valor
-            detalle: Key (identificacion)=(205550555) already exists.
-    EnUso:
-      description: No se puede eliminar porque otros registros lo usan
+            error: 'Ya existe un productor con esa identificación. Si está dado de baja, reactívelo con estado "activo"'
+            detalle: Key (upper((identificacion)::text))=(205550555) already exists.
+    Conflicto:
+      description: La operación no está permitida en el estado actual del registro
       content:
         application/json:
           schema: { $ref: '#/components/schemas/Error' }
-          example: { error: 'No se puede eliminar: hay registros que dependen de este' }
-    SinBaseDeDatos:
-      description: La base de datos no está disponible
-      content:
-        application/json:
-          schema: { $ref: '#/components/schemas/Error' }
+          example: { error: '"pH" es un parámetro base del análisis y no se puede modificar aquí' }
 
   schemas:
     Error:
@@ -633,16 +734,36 @@ components:
           type: string
           description: Detalle técnico de la base de datos (solo en algunos 400/409)
 
+    Salud:
+      type: object
+      properties:
+        estado: { type: string, enum: [ok, incompleto] }
+        baseDeDatos: { type: string, example: conectada }
+        esquema: { type: string, example: suelos }
+        migracionesPendientes:
+          type: array
+          items: { type: string }
+          example: []
+
+    Unidad:
+      type: object
+      properties:
+        id_unidad: { type: integer, example: 3 }
+        simbolo: { type: string, example: mg/kg }
+        nombre: { type: string, example: Miligramos por kilogramo }
+        magnitud: { type: string, example: concentracion }
+
     # ---- Productor
     ProductorCampos:
       type: object
       properties:
-        nombre: { type: string, maxLength: 100, example: Ana }
-        apellido: { type: string, maxLength: 100, example: Mora }
-        identificacion: { type: string, maxLength: 30, description: Única por productor, example: '205550555' }
-        telefono: { type: string, maxLength: 30, nullable: true, example: '8888-1111' }
-        correo: { type: string, maxLength: 150, nullable: true, example: ana@correo.com }
-        direccion: { type: string, nullable: true, example: 'San Carlos, Alajuela' }
+        nombre: { type: string, maxLength: 80, example: Ana }
+        apellido: { type: string, maxLength: 100, nullable: true, description: 'Obligatorio al crear. Puede venir vacío en productores cargados por otros medios', example: Mora }
+        identificacion: { type: string, minLength: 5, maxLength: 30, description: Única (sin importar mayúsculas), example: '205550555' }
+        telefono: { type: string, maxLength: 25, nullable: true, example: '8888-1111' }
+        correo: { type: string, format: email, maxLength: 150, nullable: true, description: Único, example: ana@correo.com }
+        direccion: { type: string, maxLength: 250, nullable: true, example: 'San Carlos, Alajuela' }
+        estado: { type: string, enum: [activo, inactivo], description: 'Por defecto: activo' }
     ProductorNuevo:
       allOf:
         - $ref: '#/components/schemas/ProductorCampos'
@@ -650,20 +771,28 @@ components:
     Productor:
       allOf:
         - type: object
-          required: [id_productor]
+          required: [id_productor, estado]
           properties:
             id_productor: { type: integer, example: 1 }
-        - $ref: '#/components/schemas/ProductorNuevo'
+        - $ref: '#/components/schemas/ProductorCampos'
 
     # ---- Parcela
     ParcelaCampos:
       type: object
       properties:
-        nombre_parcela: { type: string, maxLength: 100, example: Lote Sur }
-        ubicacion: { type: string, maxLength: 255, nullable: true, example: Finca La Esperanza }
-        area: { type: number, minimum: 0.01, description: Área en m², example: 500 }
-        coordenadas_gps: { type: string, maxLength: 255, nullable: true, description: Texto libre, example: '10.3236, -84.4271' }
-        id_productor: { type: integer, minimum: 1, example: 1 }
+        nombre_parcela: { type: string, maxLength: 100, description: Único por productor, example: Lote Sur }
+        ubicacion: { type: string, maxLength: 250, nullable: true, example: Finca La Esperanza }
+        area: { type: number, minimum: 0.0001, description: Área en m², example: 500 }
+        coordenadas_gps:
+          type: string
+          maxLength: 255
+          nullable: true
+          description: '"latitud, longitud". Alternativa a enviar latitud y longitud por separado.'
+          example: '10.3236, -84.4271'
+        latitud: { type: number, minimum: -90, maximum: 90, nullable: true, example: 10.3236 }
+        longitud: { type: number, minimum: -180, maximum: 180, nullable: true, example: -84.4271 }
+        id_productor: { type: integer, minimum: 1, description: Debe estar activo, example: 1 }
+        estado: { type: string, enum: [activa, inactiva], description: 'Por defecto: activa' }
     ParcelaNueva:
       allOf:
         - $ref: '#/components/schemas/ParcelaCampos'
@@ -671,17 +800,24 @@ components:
     Parcela:
       allOf:
         - type: object
-          required: [id_parcela]
+          required: [id_parcela, nombre_parcela, area, id_productor, estado]
           properties:
             id_parcela: { type: integer, example: 1 }
-        - $ref: '#/components/schemas/ParcelaNueva'
+            area_registrada: { type: number, description: 'Área tal como está guardada, en `unidad_area`', example: 500 }
+            unidad_area: { type: string, enum: [m2, ha], example: m2 }
+        - $ref: '#/components/schemas/ParcelaCampos'
 
     # ---- Nutriente
     NutrienteCampos:
       type: object
       properties:
-        nombre: { type: string, maxLength: 50, description: Único, example: Nitrógeno (N) }
-        unidad_medida: { type: string, maxLength: 30, nullable: true, example: '%' }
+        nombre: { type: string, maxLength: 100, example: Nitrógeno }
+        unidad_medida: { type: string, maxLength: 20, nullable: true, description: Símbolo de `GET /unidades`, example: mg/kg }
+        codigo: { type: string, maxLength: 30, description: 'Único. Por defecto se genera del nombre', example: N_TOTAL }
+        categoria: { type: string, enum: [fisico, quimico, biologico], description: 'Por defecto: quimico' }
+        tipo_dato: { type: string, enum: [numerico, texto], description: 'Por defecto: numerico si tiene unidad' }
+        descripcion: { type: string, maxLength: 300, nullable: true }
+        activo: { type: boolean }
     NutrienteNuevo:
       allOf:
         - $ref: '#/components/schemas/NutrienteCampos'
@@ -689,23 +825,29 @@ components:
     Nutriente:
       allOf:
         - type: object
-          required: [id_nutriente]
+          required: [id_nutriente, nombre, codigo, categoria, tipo_dato, activo]
           properties:
-            id_nutriente: { type: integer, example: 1 }
-        - $ref: '#/components/schemas/NutrienteNuevo'
+            id_nutriente: { type: integer, example: 5 }
+        - $ref: '#/components/schemas/NutrienteCampos'
 
     # ---- Cultivo
     CultivoCampos:
       type: object
       properties:
-        nombre_cultivo: { type: string, maxLength: 100, description: Único, example: Maíz }
-        requerimientos_suelo: { type: string, nullable: true, example: 'pH 5.5 - 7.0, suelos francos y bien drenados' }
-        ciclo_produccion: { type: string, maxLength: 100, nullable: true, example: 120 días }
+        nombre_cultivo: { type: string, maxLength: 100, example: Maíz }
+        variedad: { type: string, maxLength: 100, nullable: true, description: Nombre + variedad es único, example: Criollo }
+        requerimientos_suelo: { type: string, maxLength: 500, nullable: true, example: 'pH 5.5 - 7.0, suelos francos y bien drenados' }
+        ciclo_produccion:
+          type: string
+          nullable: true
+          description: 'Texto con la cantidad de días ("120 días"). Alternativa a ciclo_dias.'
+          example: 120 días
+        ciclo_dias: { type: integer, minimum: 1, nullable: true, example: 120 }
         gramos_fertilizante:
           type: number
           minimum: 0.01
           nullable: true
-          description: Gramos de fertilizante que se aplican por cada `m2_base` m²
+          description: Gramos de fertilizante por cada `m2_base` m². Se envía junto con `m2_base`.
           example: 35
         m2_base:
           type: number
@@ -713,6 +855,7 @@ components:
           nullable: true
           description: Cantidad de m² a los que corresponde `gramos_fertilizante`
           example: 1
+        activo: { type: boolean }
     CultivoNuevo:
       allOf:
         - $ref: '#/components/schemas/CultivoCampos'
@@ -720,35 +863,68 @@ components:
     Cultivo:
       allOf:
         - type: object
-          required: [id_cultivo]
+          required: [id_cultivo, nombre_cultivo, activo]
           properties:
             id_cultivo: { type: integer, example: 1 }
-        - $ref: '#/components/schemas/CultivoNuevo'
+        - $ref: '#/components/schemas/CultivoCampos'
+    CultivoDetalle:
+      allOf:
+        - $ref: '#/components/schemas/Cultivo'
+        - type: object
+          required: [requerimientos]
+          properties:
+            requerimientos:
+              type: array
+              description: Rangos de suelo que necesita el cultivo (vigentes hoy)
+              items: { $ref: '#/components/schemas/Requerimiento' }
+    Requerimiento:
+      type: object
+      properties:
+        id_nutriente: { type: integer, example: 1 }
+        codigo: { type: string, example: PH }
+        parametro: { type: string, example: pH }
+        valor_min: { type: number, nullable: true, example: 5.5 }
+        valor_max: { type: number, nullable: true, example: 7 }
+        unidad_medida: { type: string, example: pH }
+        condicion_etapa: { type: string, example: general }
+        fuente_referencia: { type: string }
 
     # ---- Análisis
     DetalleNuevo:
       type: object
       required: [id_nutriente, valor]
       properties:
-        id_nutriente: { type: integer, minimum: 1, example: 1 }
-        valor: { type: string, maxLength: 50, description: Valor medido (texto), example: '0.2' }
+        id_nutriente: { type: integer, minimum: 1, example: 5 }
+        valor: { type: string, maxLength: 200, description: Valor medido. Número si el nutriente es numérico (acepta coma decimal), example: '0.2' }
     Detalle:
       type: object
       properties:
         id_detalle: { type: integer, example: 1 }
-        id_nutriente: { type: integer, example: 1 }
-        nutriente: { type: string, description: Nombre del nutriente, example: Nitrógeno (N) }
-        unidad_medida: { type: string, nullable: true, example: '%' }
-        valor: { type: string, example: '0.2' }
+        id_nutriente: { type: integer, example: 5 }
+        codigo: { type: string, example: N_TOTAL }
+        nutriente: { type: string, description: Nombre del nutriente, example: Nitrógeno }
+        categoria: { type: string, enum: [fisico, quimico, biologico] }
+        valor: { type: string, description: Valor como texto, example: '0.2' }
+        valor_numerico: { type: number, nullable: true, example: 0.2 }
+        unidad_medida: { type: string, nullable: true, example: mg/kg }
+        indicador_calidad: { type: string, enum: [valido, estimado, bajo_limite_deteccion, dudoso] }
     AnalisisCampos:
       type: object
       properties:
-        fecha_analisis: { type: string, format: date, example: '2026-10-01' }
+        fecha_analisis: { type: string, format: date, description: 'Por defecto: hoy. No puede ser futura', example: '2026-10-01' }
         ph: { type: number, minimum: 0, maximum: 14, nullable: true, example: 6.1 }
         materia_organica: { type: number, minimum: 0, maximum: 100, nullable: true, description: Porcentaje, example: 3.2 }
-        textura: { type: string, maxLength: 50, nullable: true, example: Franco arcilloso }
         humedad: { type: number, minimum: 0, maximum: 100, nullable: true, description: Porcentaje, example: 25 }
+        textura: { type: string, maxLength: 200, nullable: true, example: Franco arcilloso }
         observaciones: { type: string, nullable: true, example: Muestra tomada a 20 cm }
+        estado: { type: string, enum: [borrador, registrado, validado], description: 'Por defecto: registrado. Validado ya no se puede modificar' }
+        origen_datos: { type: string, enum: [manual, laboratorio, importado], description: 'Por defecto: manual (laboratorio si se envía id_laboratorio)' }
+        id_laboratorio: { type: integer, nullable: true, description: Obligatorio si origen_datos es laboratorio }
+        id_tecnico: { type: integer, nullable: true }
+        fecha_muestreo: { type: string, format: date, description: 'Por defecto: la fecha del análisis', example: '2026-10-01' }
+        codigo_muestra: { type: string, maxLength: 40, description: 'Único por parcela. Por defecto: M-AAAAMMDD-001', example: M-20261001-001 }
+        profundidad_desde: { type: number, minimum: 0, description: 'cm. Por defecto: 0', example: 0 }
+        profundidad_hasta: { type: number, minimum: 0.01, description: 'cm. Por defecto: 20', example: 20 }
     AnalisisNuevo:
       allOf:
         - $ref: '#/components/schemas/AnalisisCampos'
@@ -759,15 +935,19 @@ components:
               description: Nutrientes medidos. Un nutriente no puede repetirse.
               items: { $ref: '#/components/schemas/DetalleNuevo' }
               example:
-                - { id_nutriente: 1, valor: '0.2' }
-                - { id_nutriente: 2, valor: '10' }
+                - { id_nutriente: 5, valor: '0.2' }
+                - { id_nutriente: 6, valor: '10' }
     Analisis:
       allOf:
         - type: object
-          required: [id_analisis, id_parcela, fecha_analisis, detalles]
+          required: [id_analisis, id_parcela, fecha_analisis, estado, id_muestra, codigo_muestra, detalles]
           properties:
             id_analisis: { type: integer, example: 1 }
             id_parcela: { type: integer, example: 1 }
+            id_muestra: { type: integer, example: 1 }
+            laboratorio: { type: string, nullable: true, example: null }
+            unidad_profundidad: { type: string, example: cm }
+            estado: { type: string, enum: [borrador, registrado, validado, anulado] }
         - $ref: '#/components/schemas/AnalisisCampos'
         - type: object
           properties:
@@ -796,18 +976,41 @@ components:
           example: 1
         gramos_fertilizante: { type: number, minimum: 0.01, description: Gramos por cada `m2_base` m², example: 50 }
         m2_base: { type: number, minimum: 0.01, example: 10 }
-        tipo_recomendacion: { type: string, maxLength: 50, default: Fertilización }
+        tipo_recomendacion:
+          type: string
+          enum: [fertilizacion, enmienda, manejo, cultivo, otra]
+          default: fertilizacion
+          description: Se aceptan mayúsculas y tildes ("Fertilización")
+        insumo_sugerido: { type: string, maxLength: 150, example: Fórmula 10-30-10 }
         descripcion: { type: string, description: Nota adicional que se agrega al texto generado }
+    DetalleRecomendacion:
+      type: object
+      properties:
+        id_detalle_recomendacion: { type: integer }
+        accion: { type: string, example: Aplicar fertilizante en toda la parcela }
+        insumo_sugerido: { type: string, nullable: true }
+        dosis: { type: number, nullable: true, example: 50 }
+        unidad_dosis: { type: string, nullable: true, example: kg/ha }
+        frecuencia: { type: string, nullable: true }
+        observaciones: { type: string, nullable: true, example: 'Cantidad total: 2500 g para 500 m²' }
     Recomendacion:
       type: object
       properties:
         id_recomendacion: { type: integer, example: 1 }
-        tipo_recomendacion: { type: string, example: Fertilización }
-        descripcion:
-          type: string
-          example: Aplicar 2500 g (2.5 kg) de fertilizante en la parcela "Lote Sur" (500 m²), a razón de 50 g por cada 10 m².
-        fecha: { type: string, format: date, example: '2026-11-23' }
-        cantidad_fertilizante_g: { type: number, nullable: true, description: Resultado del cálculo en gramos, example: 2500 }
         id_analisis: { type: integer, example: 1 }
         id_cultivo: { type: integer, nullable: true, example: null }
         nombre_cultivo: { type: string, nullable: true, example: null }
+        tipo_recomendacion: { type: string, enum: [fertilizacion, enmienda, manejo, cultivo, otra] }
+        descripcion:
+          type: string
+          example: Aplicar 2500 g (2.5 kg) de fertilizante en la parcela "Lote Sur" (500 m²), a razón de 50 g por cada 10 m².
+        justificacion:
+          type: string
+          example: 'Cálculo por área: (500 m² ÷ 10 m²) × 50 g. Dosis indicada por el usuario: 50 g por cada 10 m² (50 kg/ha).'
+        fecha: { type: string, format: date, example: '2026-11-30' }
+        estado: { type: string, enum: [borrador, emitida, anulada] }
+        dosis_kg_ha: { type: number, nullable: true, example: 50 }
+        cantidad_fertilizante_g: { type: number, nullable: true, description: Gramos totales para el área de la parcela, example: 2500 }
+        detalles:
+          type: array
+          items: { $ref: '#/components/schemas/DetalleRecomendacion' }

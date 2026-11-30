@@ -1,3 +1,7 @@
 node_modules/
 .env
 *.log
+
+# Pruebas y reportes generados
+playwright-report/
+test-results/

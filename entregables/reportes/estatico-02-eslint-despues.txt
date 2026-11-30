@@ -1,0 +1,11 @@
+$ npx eslint . --max-warnings 0
+
+
+C:\Users\joelq\Documents\proyectos\agricola\scripts\evidencias.js
+  149:30  error  Make sure the "PATH" variable only contains fixed, unwriteable directories  sonarjs/no-os-command-from-path
+  172:28  error  Make sure the "PATH" variable only contains fixed, unwriteable directories  sonarjs/no-os-command-from-path
+
+✖ 2 problems (2 errors, 0 warnings)
+
+
+[código de salida: 1]

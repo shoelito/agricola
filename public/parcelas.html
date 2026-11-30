@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Parcelas - Análisis de Suelos</title>
+  <link rel="stylesheet" href="css/estilos.css">
+</head>
+<body data-pagina="parcelas">
+  <header>
+    <div class="logo">🌱 Análisis de Suelos</div>
+    <nav>
+      <a href="index.html" data-pagina="inicio">Inicio</a>
+      <a href="productores.html" data-pagina="productores">Productores</a>
+      <a href="parcelas.html" data-pagina="parcelas">Parcelas</a>
+      <a href="catalogos.html" data-pagina="catalogos">Nutrientes y cultivos</a>
+    </nav>
+  </header>
+
+  <main>
+    <div id="mensaje"></div>
+
+    <h1>Parcelas</h1>
+    <p class="subtitulo">Terrenos de cada productor. El área se usa para calcular la fertilización.</p>
+
+    <div class="caja">
+      <h2 id="tituloFormulario">Nueva parcela</h2>
+      <form id="formParcela" class="formulario">
+        <input type="hidden" id="idParcela">
+        <div>
+          <label for="nombre_parcela">Nombre de la parcela *</label>
+          <input type="text" id="nombre_parcela" name="nombre_parcela" maxlength="100" required>
+        </div>
+        <div>
+          <label for="id_productor">Productor *</label>
+          <select id="id_productor" name="id_productor" required></select>
+        </div>
+        <div>
+          <label for="area">Área (m²) *</label>
+          <input type="number" id="area" name="area" min="0.01" step="0.01" required>
+        </div>
+        <div>
+          <label for="ubicacion">Ubicación</label>
+          <input type="text" id="ubicacion" name="ubicacion" maxlength="255" placeholder="Finca, distrito...">
+        </div>
+        <div class="completo">
+          <label for="coordenadas_gps">Coordenadas GPS</label>
+          <input type="text" id="coordenadas_gps" name="coordenadas_gps" maxlength="255" placeholder="10.3236, -84.4271">
+        </div>
+        <div class="botones">
+          <button type="submit">Guardar</button>
+          <button type="button" class="secundario oculto" id="btnCancelar">Cancelar</button>
+        </div>
+      </form>
+    </div>
+
+    <div class="caja">
+      <div class="fila-titulo">
+        <h2>Lista de parcelas</h2>
+        <div>
+          <select id="filtroProductor" aria-label="Filtrar por productor"></select>
+        </div>
+      </div>
+      <table>
+        <thead>
+          <tr>
+            <th>Parcela</th>
+            <th>Productor</th>
+            <th>Área</th>
+            <th>Ubicación</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody id="tablaParcelas">
+          <tr><td colspan="5" class="vacio">Cargando...</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </main>
+
+  <footer>Sistema de gestión de análisis de suelos · Agricultura de precisión</footer>
+  <script src="js/api.js"></script>
+  <script src="js/parcelas.js"></script>
+</body>
+</html>

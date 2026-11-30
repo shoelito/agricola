@@ -1,7 +1,7 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const rutas = require('../src/routes');
-const { especificacion } = require('../src/docs');
+const rutas = require('../../src/routes');
+const { especificacion } = require('../../src/docs');
 
 /** Recorre el router de /api y devuelve ['GET /productores/{id}', ...] */
 function rutasDeExpress(router) {

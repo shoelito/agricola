@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Nutrientes y cultivos - Análisis de Suelos</title>
+  <link rel="stylesheet" href="css/estilos.css">
+</head>
+<body data-pagina="catalogos">
+  <header>
+    <div class="logo">🌱 Análisis de Suelos</div>
+    <nav>
+      <a href="index.html" data-pagina="inicio">Inicio</a>
+      <a href="productores.html" data-pagina="productores">Productores</a>
+      <a href="parcelas.html" data-pagina="parcelas">Parcelas</a>
+      <a href="catalogos.html" data-pagina="catalogos">Nutrientes y cultivos</a>
+    </nav>
+  </header>
+
+  <main>
+    <div id="mensaje"></div>
+
+    <h1>Nutrientes y cultivos</h1>
+    <p class="subtitulo">Catálogos que se usan al registrar análisis y al calcular la fertilización.</p>
+
+    <!-- ===== Cultivos ===== -->
+    <div class="caja">
+      <h2 id="tituloCultivo">Nuevo cultivo</h2>
+      <form id="formCultivo" class="formulario">
+        <input type="hidden" id="idCultivo">
+        <div>
+          <label for="nombre_cultivo">Nombre *</label>
+          <input type="text" id="nombre_cultivo" name="nombre_cultivo" maxlength="100" required>
+        </div>
+        <div>
+          <label for="ciclo_produccion">Ciclo de producción</label>
+          <input type="text" id="ciclo_produccion" name="ciclo_produccion" maxlength="100" placeholder="120 días">
+        </div>
+        <div>
+          <label for="gramos_fertilizante">Dosis: gramos de fertilizante</label>
+          <input type="number" id="gramos_fertilizante" name="gramos_fertilizante" min="0.01" step="0.01">
+        </div>
+        <div>
+          <label for="m2_base">Dosis: por cada (m²)</label>
+          <input type="number" id="m2_base" name="m2_base" min="0.01" step="0.01">
+        </div>
+        <div class="completo">
+          <label for="requerimientos_suelo">Requerimientos del suelo</label>
+          <textarea id="requerimientos_suelo" name="requerimientos_suelo"></textarea>
+        </div>
+        <div class="botones">
+          <button type="submit">Guardar cultivo</button>
+          <button type="button" class="secundario oculto" id="btnCancelarCultivo">Cancelar</button>
+        </div>
+      </form>
+    </div>
+
+    <div class="caja">
+      <h2>Cultivos</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>Cultivo</th>
+            <th>Dosis</th>
+            <th>Ciclo</th>
+            <th>Requerimientos</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody id="tablaCultivos"></tbody>
+      </table>
+    </div>
+
+    <!-- ===== Nutrientes ===== -->
+    <div class="caja">
+      <h2 id="tituloNutriente">Nuevo nutriente</h2>
+      <form id="formNutriente" class="formulario">
+        <input type="hidden" id="idNutriente">
+        <div>
+          <label for="nombre">Nombre *</label>
+          <input type="text" id="nombre" name="nombre" maxlength="50" required placeholder="Nitrógeno (N)">
+        </div>
+        <div>
+          <label for="unidad_medida">Unidad de medida</label>
+          <select id="unidad_medida" name="unidad_medida">
+            <option value="">Sin unidad (valor de texto)</option>
+          </select>
+        </div>
+        <div class="botones">
+          <button type="submit">Guardar nutriente</button>
+          <button type="button" class="secundario oculto" id="btnCancelarNutriente">Cancelar</button>
+        </div>
+      </form>
+    </div>
+
+    <div class="caja">
+      <h2>Nutrientes</h2>
+      <table>
+        <thead>
+          <tr><th>Nutriente</th><th>Unidad</th><th></th></tr>
+        </thead>
+        <tbody id="tablaNutrientes"></tbody>
+      </table>
+    </div>
+  </main>
+
+  <footer>Sistema de gestión de análisis de suelos · Agricultura de precisión</footer>
+  <script src="js/api.js"></script>
+  <script src="js/catalogos.js"></script>
+</body>
+</html>

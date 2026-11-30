@@ -1,0 +1,80 @@
+$ npx eslint .
+
+
+public\js\api.js
+    7:16  error    'pedir' is already defined as a built-in global variable             no-redeclare
+   36:10  error    'mostrarMensaje' is already defined as a built-in global variable    no-redeclare
+   51:10  error    'leerFormulario' is already defined as a built-in global variable    no-redeclare
+   61:10  error    'llenarFormulario' is already defined as a built-in global variable  no-redeclare
+   70:10  error    'escapar' is already defined as a built-in global variable           no-redeclare
+   80:10  error    'parametro' is already defined as a built-in global variable         no-redeclare
+   85:10  error    'formatoNumero' is already defined as a built-in global variable     no-redeclare
+   91:10  error    'formatoGramos' is already defined as a built-in global variable     no-redeclare
+  100:10  error    'formatoFecha' is already defined as a built-in global variable      no-redeclare
+  107:10  error    'hoy' is already defined as a built-in global variable               no-redeclare
+
+public\js\detalle-analisis.js
+
+public\js\inicio.js
+  7:5   error  Handle this exception, don't catch it at all, or explain in a comment why it is ignored  sonarjs/no-ignored-exceptions
+  7:12  error  'error' is defined but never used                                                        no-unused-vars
+
+src\app.js
+  9:7  error  This framework implicitly discloses version information by default. Make sure it is safe here  sonarjs/x-powered-by
+
+src\controllers\analisis.controller.js
+  346:58  error    Refactor this code to not use nested template literals  sonarjs/no-nested-template-literals
+  355:59  error    Refactor this code to not use nested template literals  sonarjs/no-nested-template-literals
+
+src\controllers\cultivos.controller.js
+   95:40  error  Refactor this code to not use nested template literals  sonarjs/no-nested-template-literals
+  114:51  error  Refactor this code to not use nested template literals  sonarjs/no-nested-template-literals
+
+src\controllers\nutrientes.controller.js
+  135:54  warning  Refactor this function to reduce its Cognitive Complexity from 24 to the 20 allowed  sonarjs/cognitive-complexity
+  135:54  warning  Async arrow function has a complexity of 23. Maximum allowed is 15                   complexity
+  166:61  error    Refactor this code to not use nested template literals                               sonarjs/no-nested-template-literals
+
+src\controllers\parcelas.controller.js
+  145:51  error  Refactor this code to not use nested template literals  sonarjs/no-nested-template-literals
+
+src\controllers\productores.controller.js
+
+src\controllers\recomendaciones.controller.js
+  94:58  warning  Async arrow function has a complexity of 20. Maximum allowed is 15  complexity
+
+src\db\referencias.js
+
+src\db\verificacion.js
+
+src\middlewares\errores.js
+  54:1  warning  Function 'manejadorErrores' has a complexity of 22. Maximum allowed is 15  complexity
+
+src\middlewares\registro.js
+  21:53  error    Extract this nested ternary operation into an independent statement  sonarjs/no-nested-conditional
+
+src\utils\conversiones.js
+  61:81  error    Simplify this regular expression to reduce its runtime, as it has super-linear performance due to backtracking  sonarjs/super-linear-regex
+  67:25  warning  Unsafe Regular Expression                                                                                       security/detect-unsafe-regex
+  67:25  error    Simplify this regular expression to reduce its runtime, as it has super-linear performance due to backtracking  sonarjs/super-linear-regex
+
+src\utils\logger.js
+  28:66  error    Refactor this code to not use nested template literals  sonarjs/no-nested-template-literals
+
+src\utils\validar.js
+  17:1   warning  Function 'validar' has a complexity of 16. Maximum allowed is 15                                                complexity
+  54:24  error    Simplify this regular expression to reduce its runtime, as it has super-linear performance due to backtracking  sonarjs/super-linear-regex
+  65:1   warning  Function 'validarValor' has a complexity of 26. Maximum allowed is 15                                           complexity
+  65:10  warning  Refactor this function to reduce its Cognitive Complexity from 24 to the 20 allowed                             sonarjs/cognitive-complexity
+
+test\entorno-pruebas.js
+  42:5  error  There is no `cause` attached to the symptom error being thrown  preserve-caught-error
+
+test\integracion\sistema-contrato.test.js
+  70:3   error    Add at least one assertion to this test case  sonarjs/assertions-in-tests
+
+✖ 53 problems (26 errors, 27 warnings)
+
+
+(Se omiten 19 avisos "security/detect-object-injection"; ver reporte completo)
+[código de salida: 1]

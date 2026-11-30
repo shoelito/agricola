@@ -1,0 +1,18 @@
+# Base de datos SOLO para pruebas (integración y E2E). No usar con datos reales.
+# La base real no permite borrar registros, por eso las pruebas corren sobre esta copia.
+#
+#   docker compose -f docker-compose.pruebas.yml up -d
+#   npm run test:integracion
+#   docker compose -f docker-compose.pruebas.yml down
+services:
+  postgres-pruebas:
+    image: postgres:17
+    container_name: agricola-pruebas
+    environment:
+      POSTGRES_USER: admin
+      POSTGRES_PASSWORD: pruebas
+      POSTGRES_DB: postgres
+    ports:
+      - "55433:5432"
+    tmpfs:
+      - /var/lib/postgresql/data   # en memoria: se borra al apagar el contenedor
